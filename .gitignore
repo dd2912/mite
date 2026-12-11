@@ -1,0 +1,7 @@
+/build*/
+/output/
+/videos/
+/tests/
+/tools/
+compare.sh
+run_datasets.sh

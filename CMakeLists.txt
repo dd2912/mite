@@ -1,0 +1,72 @@
+cmake_minimum_required(VERSION 3.20)
+project(MITE VERSION 1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(MITE_BUILD_VIEWER "Build the interactive OpenCV viewer when HighGUI is available" ON)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs OPTIONAL_COMPONENTS highgui videoio)
+
+add_library(mite src/MiteTracker.cpp src/MiteTrack.cpp)
+target_include_directories(mite PUBLIC include ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(mite PUBLIC opencv_core opencv_imgproc opencv_imgcodecs)
+target_compile_options(mite PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(mite_runner src/main.cpp src/EventReader.cpp)
+target_link_libraries(mite_runner PRIVATE mite)
+target_compile_options(mite_runner PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(mite_benchmark src/benchmark.cpp src/EventReader.cpp)
+target_link_libraries(mite_benchmark PRIVATE mite)
+target_compile_options(mite_benchmark PRIVATE -Wall -Wextra -Wpedantic)
+
+if(MITE_BUILD_VIEWER)
+    if(OpenCV_highgui_FOUND AND OpenCV_videoio_FOUND)
+        find_package(Threads REQUIRED)
+        add_executable(mite_viewer src/viewer.cpp src/ViewerWindow.cpp src/ViewerReplay.cpp src/ViewerVideo.cpp src/EventReader.cpp)
+        target_link_libraries(mite_viewer PRIVATE mite opencv_highgui opencv_videoio Threads::Threads)
+        target_compile_options(mite_viewer PRIVATE -Wall -Wextra -Wpedantic)
+    else()
+        message(WARNING "OpenCV HighGUI or videoio is unavailable; skipping mite_viewer")
+    endif()
+endif()
+
+option(BUILD_TESTING "Build regression tests when the test sources are available" OFF)
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(mite_test tests/MiteTrackerTest.cpp src/EventReader.cpp)
+    target_link_libraries(mite_test PRIVATE mite)
+    target_compile_options(mite_test PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME mite_tracker COMMAND mite_test)
+    add_test(NAME runner_help COMMAND mite_runner --help)
+    add_test(NAME benchmark_shapes COMMAND mite_benchmark)
+    set_tests_properties(benchmark_shapes PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        PASS_REGULAR_EXPRESSION "T_w = 3[.]999952000 s")
+    if(TARGET mite_viewer)
+        add_test(NAME viewer_help COMMAND mite_viewer --help)
+        add_executable(mite_window_test tests/ViewerWindowTest.cpp src/ViewerWindow.cpp)
+        target_link_libraries(mite_window_test PRIVATE mite)
+        target_compile_options(mite_window_test PRIVATE -Wall -Wextra -Wpedantic)
+        add_test(NAME viewer_window COMMAND mite_window_test)
+        add_executable(mite_viewer_test tests/ViewerReplayTest.cpp src/ViewerReplay.cpp src/EventReader.cpp)
+        target_link_libraries(mite_viewer_test PRIVATE mite)
+        target_compile_options(mite_viewer_test PRIVATE -Wall -Wextra -Wpedantic)
+        add_test(NAME viewer_replay COMMAND mite_viewer_test)
+        add_executable(mite_video_test tests/ViewerVideoTest.cpp src/ViewerVideo.cpp)
+        target_link_libraries(mite_video_test PRIVATE mite opencv_videoio)
+        target_compile_options(mite_video_test PRIVATE -Wall -Wextra -Wpedantic)
+        add_test(NAME viewer_video COMMAND mite_video_test)
+    endif()
+    add_test(NAME runner_files COMMAND ${CMAKE_COMMAND}
+        -DRUNNER=$<TARGET_FILE:mite_runner>
+        -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/runner-tests
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/RunnerTest.cmake)
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME python_tools COMMAND ${Python3_EXECUTABLE} -m unittest discover
+            -s tests -p "test_*.py")
+        set_tests_properties(python_tools PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    endif()
+endif()

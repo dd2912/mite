@@ -1,0 +1,14 @@
+# Only send the published application and the runnable demo to the builder.
+**
+!Dockerfile
+!.dockerignore
+!CMakeLists.txt
+!include/
+!include/**
+!src/
+!src/**
+!examples/
+!examples/shapes/
+!examples/shapes/events.txt
+!examples/shapes/seed_00000164.png
+!examples/shapes/points.txt
