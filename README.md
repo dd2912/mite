@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/mite-logo.png" alt="MITE" width="920">
+  <img src="assets/mite-logo.png" alt="MITE" width="300">
 </p>
 
 <p align="center">
