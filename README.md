@@ -12,7 +12,8 @@
   <a href="#run-with-docker">Docker</a> &nbsp;·&nbsp;
   <a href="#interactive-viewer">Viewer</a> &nbsp;·&nbsp;
   <a href="#use-your-own-recording">Your data</a> &nbsp;·&nbsp;
-  <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#troubleshooting">Troubleshooting</a> &nbsp;·&nbsp;
+  <a href="#citation">Citation</a>
 </p>
 
 MITE follows image features through a recorded event stream and estimates their pixel positions and in-plane rotations. Start with a reference image and a set of points, then process events in timestamp order.
@@ -370,3 +371,19 @@ Dockerfile          Container build and runtime environment
 ```
 
 Regression tests are opt-in with `-DBUILD_TESTING=ON` and require the `tests/` sources. Normal builds and the Docker image do not depend on those development fixtures.
+
+## Citation
+
+If you use MITE in your research, please cite [our paper](https://arxiv.org/abs/2612.25667).
+
+```bibtex
+@misc{dirnfeld2026mitemutualinformationtracking,
+      title={{MITE}: Mutual Information Tracking with Event Cameras},
+      author={David Dirnfeld and Xiangdong Xie and Erik Learned-Miller},
+      year={2026},
+      eprint={2612.25667},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.25667},
+}
+```
