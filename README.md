@@ -6,6 +6,7 @@
   <a href="https://github.com/dd2912/mite/stargazers"><img src="https://img.shields.io/github/stars/dd2912/mite?style=flat&amp;logo=github&amp;color=0969da" alt="GitHub stars"></a>
   <a href="https://github.com/dd2912/mite/forks"><img src="https://img.shields.io/github/forks/dd2912/mite?style=flat&amp;logo=github&amp;color=0969da" alt="GitHub forks"></a>
   <a href="assets/clones.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdd2912%2Fmite%2Fmain%2Fassets%2Fclones.json&amp;query=%24.total&amp;label=clones&amp;color=0969da&amp;logo=git&amp;logoColor=white" alt="Recorded Git clones"></a>
+  <a href="https://github.com/dd2912/mite/releases"><img src="https://img.shields.io/github/downloads/dd2912/mite/total?style=flat&amp;logo=github&amp;color=0969da" alt="Release asset downloads"></a>
   <a href="https://arxiv.org/abs/2612.25667"><img src="https://img.shields.io/badge/arXiv-2612.25667-b31b1b?logo=arxiv&amp;logoColor=white" alt="arXiv 2612.25667"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/dd2912/mite?color=2da44e" alt="Clear BSD License"></a>
 </p>
@@ -35,7 +36,7 @@ The included `shapes` example is ready to run. No GPU, camera connection, or cam
 
 ## Quick start
 
-Run the following commands from the root of a cloned or downloaded copy of this repository. Choose a [native build](#1-install-native-dependencies) for the interactive viewer, or [Docker](#run-with-docker) to run the command-line demo without installing a compiler or OpenCV on your host.
+Clone the repository or download and extract the [MITE v1.0.0 source ZIP](https://github.com/dd2912/mite/releases/download/v1.0.0/mite-v1.0.0.zip). Run the following commands from the project root. Choose a [native build](#1-install-native-dependencies) for the interactive viewer, or [Docker](#run-with-docker) to run the command-line demo without installing a compiler or OpenCV on your host.
 
 ### 1. Install native dependencies
 
