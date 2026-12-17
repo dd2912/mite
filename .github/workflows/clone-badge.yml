@@ -1,0 +1,58 @@
+name: Update clone badge
+
+on:
+  schedule:
+    - cron: "23 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.repository == 'dd2912/mite' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # The traffic API needs a fine-grained token for this repo with Administration (read).
+      - name: Read daily clone counts
+        env:
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::notice::Set the TRAFFIC_TOKEN Actions secret to enable clone badge updates."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/traffic/clones?per=day" > traffic.json
+
+      # Use the Contents API so updating the badge doesn't itself clone the repo.
+      - name: Add previously uncounted UTC days
+        if: hashFiles('traffic.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64
+          import datetime as dt
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          path = f"repos/{os.environ['GITHUB_REPOSITORY']}/contents/assets/clones.json"
+          file = json.loads(subprocess.check_output(["gh", "api", path]))
+          state = json.loads(base64.b64decode(file["content"]))
+          today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+          days = json.loads(Path("traffic.json").read_text())["clones"]
+          new = [day for day in days if state["through"] < day["timestamp"][:10] < today]
+          added = sum(day["count"] for day in new)
+          if not added:
+              raise SystemExit(0)
+
+          state["total"] += added
+          state["through"] = max(day["timestamp"][:10] for day in new)
+          content = base64.b64encode((json.dumps(state, indent=2) + "\n").encode()).decode()
+          subprocess.run([
+              "gh", "api", "--method", "PUT", path, "--silent",
+              "-f", "message=Update recorded clone count",
+              "-f", f"sha={file['sha']}", "-f", f"content={content}",
+          ], check=True)
