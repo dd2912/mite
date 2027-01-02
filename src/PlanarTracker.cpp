@@ -60,6 +60,20 @@ class PlanarTrack {
     int previous_move=0;
     int64_t previous_move_us=0;
     unsigned since_search=0;
+    // Two cascaded low-pass filters of the center, stored relative to the
+    // held position. Advance analytically between event times.
+    cv::Point2d lag1{}, lag2{}, prediction{};
+    int64_t filter_time_us=0;
+
+    void updatePrediction(int64_t t) {
+        if (!options.prediction_cost || !previous_move) return;
+        const double age = double(t-filter_time_us)/options.motion_time_us;
+        filter_time_us=t;
+        const double decay = std::exp(-age);
+        lag2 = (lag2 + lag1*age)*decay;
+        lag1 *= decay;
+        prediction = lag1*2.0 - lag2;
+    }
 
     // Use the ordinary 11 MITE candidates between joint 8-axis searches.
     // Every expansion replays the exact 191-event ring, including repeated signs.
@@ -77,6 +91,11 @@ class PlanarTrack {
             // Only penalize the component reversing the last accepted displacement.
             int dot = DX[i]*DX[previous_move]+DY[i]*DY[previous_move];
             cost += options.reversal_cost * std::max(0,-dot);
+        }
+        if (i && options.prediction_cost) {
+            const cv::Point2d d(DX[i], DY[i]);
+            const double extra = d.dot(d) - 2.0*d.dot(prediction);
+            cost += options.prediction_cost * std::max(0.0, extra);
         }
         for (size_t a=1;a<step.size();++a) {
             if (!step[a]) continue;
@@ -316,6 +335,7 @@ public:
             update(old,-1);
             update(e,1);
         }
+        updatePrediction(e.timestamp);
         const auto current=score(0,0);
         double best=current+std::max(1.e-6,0.02*std::abs(current));
         int move=0;
@@ -333,6 +353,13 @@ public:
             for(size_t j=1;j<refs.size();++j)consider(i,j);
         }
         if(move){
+            if (options.prediction_cost) {
+                // A center jump changes the origin, never the filter values.
+                filter_time_us=e.timestamp;
+                const cv::Point2d d(DX[move], DY[move]);
+                lag1 -= d;
+                lag2 -= d;
+            }
             previous_move=move;
             previous_move_us=e.timestamp;
             pos.position+=cv::Point(DX[move],DY[move]);
@@ -353,8 +380,9 @@ public:
 PlanarTracker::PlanarTracker(const cv::Mat& image,const std::vector<cv::Point>& points,PlanarOptions options){
     if(image.empty() || image.type()!=CV_8UC1 || points.empty() || points.size()>MiteTracker::kMaxTracks)
         throw std::invalid_argument("PlanarTracker requires a grayscale image and 1 to 16 points");
-    for(double cost:{options.shape_step,options.shape_norm,options.move_cost,options.reversal_cost})
+    for(double cost:{options.shape_step,options.shape_norm,options.move_cost,options.reversal_cost,options.prediction_cost})
         if(!std::isfinite(cost) || cost<0)throw std::invalid_argument("Invalid search cost");
+    if(options.motion_time_us<=0)throw std::invalid_argument("Motion time must be positive");
     if(options.reversal_window_us<0)throw std::invalid_argument("Negative time window");
     cv::Mat padded,gx,gy;
     cv::copyMakeBorder(image,padded,R+1,R+1,R+1,R+1,cv::BORDER_REPLICATE);

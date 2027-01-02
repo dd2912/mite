@@ -57,6 +57,39 @@ namespace
         check(interior.shape() == std::array<int, 6>{}, "flat patch deformed");
     }
 
+    void testPrediction()
+    {
+        cv::RNG rng(130);
+        cv::Mat image(96, 96, CV_8UC1);
+        rng.fill(image, cv::RNG::UNIFORM, 0, 256);
+        const cv::Point start(48, 48);
+        mite::PlanarOptions options;
+        options.interval = 0;
+        options.prediction_cost = 0.001;
+        mite::PlanarTracker tied(image, {start}, options), spaced(image, {start}, options);
+        options.prediction_cost = 10;
+        mite::PlanarTracker pinned(image, {start}, options);
+        bool time_matters = false;
+        for (int i = 0; i < 3000; ++i)
+        {
+            mite::Event event{rng.uniform(30, 67), rng.uniform(30, 67), 100, rng.uniform(0, 2) ? 1 : -1};
+            tied.addEvent(event);
+            event.timestamp += 100000LL * i;
+            spaced.addEvent(event);
+            pinned.addEvent(event);
+            check(pinned.state().position == start, "large prediction cost ignored");
+            time_matters |= tied.state().position != spaced.state().position;
+        }
+        check(time_matters, "motion filter ignored elapsed time");
+        options.motion_time_us = 0;
+        try {
+            mite::PlanarTracker invalid(image, {start}, options);
+        } catch (const std::invalid_argument &) {
+            return;
+        }
+        throw std::runtime_error("accepted zero motion time");
+    }
+
     void testRegularization()
     {
         cv::RNG rng(77);
@@ -80,6 +113,7 @@ int main()
 {
     testRigidCompatibility();
     testSearch();
+    testPrediction();
     testRegularization();
     std::cout << "Planar tracker checks passed\n";
 }

@@ -14,6 +14,9 @@ namespace mite
         double move_cost{0.0};
         double reversal_cost{0.0};
         std::int64_t reversal_window_us{2000};
+        // Cost per squared pixel of extra error relative to recent motion.
+        double prediction_cost{0.0};
+        std::int64_t motion_time_us{3000};
     };
 
     struct PlanarStatistics

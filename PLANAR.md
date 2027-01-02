@@ -38,6 +38,8 @@ Rotate the result by the accumulated angle and restore the center. Warps always 
 
 The unchanged pose has zero cost. Each changed deformation parameter pays `shape_step` plus `shape_norm` times any increase in its squared step count. A moving center pays `move_cost`. Within `reversal_window_us` microseconds of the last accepted displacement, a step against it costs `reversal_cost` times the negative part of their dot product. This is a directional smoothness prior. It does not estimate physical acceleration. Costs have the same units as the score. After costs, a change must still clear the original improvement threshold. The statistics count local events, joint searches, geometrically valid candidates, accepted shape changes and perspective steps.
 
+An optional motion prior uses only accepted positions. Two successive exponential filters of the held center have the same time constant, `motion_time_us` in microseconds. They advance analytically on the event clock, including zero elapsed time at ties. Twice the first smoothed position minus the second estimates the current center under constant velocity. The estimate affects scoring only. It never moves the patch by itself. A proposed move pays `prediction_cost` in bits per pixel for each additional squared pixel of distance to this estimate. Reductions earn no bonus. The default cost is zero. With a long gap the estimate relaxes to the last center. This discourages jitter and bursts of implausible motion but can delay genuine sudden turns.
+
 Build and run the deterministic checks without a display.
 
 ```sh
